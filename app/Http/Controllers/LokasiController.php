@@ -9,37 +9,47 @@ use Illuminate\Routing\Controllers\Middleware;
 
 class LokasiController extends Controller implements HasMiddleware
 {
+    /**
+     * Middleware untuk izin akses
+     */
     public static function middleware(): array
     {
         return [
             new Middleware('permission:view lokasi', only: ['index', 'show']),
-            new Middleware('permission:manage lokasi', except: ['index', 'show'])
+            new Middleware('permission:manage lokasi', except: ['index', 'show']),
         ];
     }
 
+    /**
+     * Menampilkan daftar lokasi
+     */
     public function index(Request $request)
     {
-        $search = $request->search ? $request->search : null;
+        $search = $request->search ?? null;
 
-        $lokasis = Lokasi::when($search, function ($query, $search) {
-            $query->where('nama_lokasi', 'like', '%' . $search . '%');
-        })->latest()->paginate()->withQueryString();
+        $lokasis = Lokasi::withCount('barang')
+            ->with('barang:id,kode_barang,nama_barang,lokasi_id')
+            ->when($search, function ($query, $search) {
+                $query->where('nama_lokasi', 'like', '%' . $search . '%');
+            })
+            ->latest()
+            ->paginate()
+            ->withQueryString();
 
         return view('lokasi.index', compact('lokasis'));
     }
 
     /**
-     * Show the form for creating a new resource.
+     * Menampilkan form tambah lokasi
      */
     public function create()
     {
         $lokasi = new Lokasi();
-
         return view('lokasi.create', compact('lokasi'));
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Menyimpan lokasi baru
      */
     public function store(Request $request)
     {
@@ -49,11 +59,12 @@ class LokasiController extends Controller implements HasMiddleware
 
         Lokasi::create($validated);
 
-        return redirect()->route('lokasi.index')->with('success', 'Lokasi baru berhasil ditambahkan.');
+        return redirect()->route('lokasi.index')
+                ->with('success', 'Lokasi baru berhasil ditambahkan.');
     }
 
     /**
-     * Display the specified resource.
+     * (Nonaktif) Menampilkan satu lokasi (tidak digunakan)
      */
     public function show(Lokasi $lokasi)
     {
@@ -61,7 +72,7 @@ class LokasiController extends Controller implements HasMiddleware
     }
 
     /**
-     * Show the form for editing the specified resource.
+     * Menampilkan form edit lokasi
      */
     public function edit(Lokasi $lokasi)
     {
@@ -69,7 +80,7 @@ class LokasiController extends Controller implements HasMiddleware
     }
 
     /**
-     * Update the specified resource in storage.
+     * Menyimpan perubahan lokasi
      */
     public function update(Request $request, Lokasi $lokasi)
     {
@@ -83,13 +94,13 @@ class LokasiController extends Controller implements HasMiddleware
     }
 
     /**
-     * Remove the specified resource from storage.
+     * Menghapus lokasi
      */
     public function destroy(Lokasi $lokasi)
     {
         if ($lokasi->barang()->exists()) {
             return redirect()->route('lokasi.index')
-                ->with('error', 'Lokasi tidak dapat dihapus karena masih memiliki barang terkait.');
+                             ->with('error', 'Lokasi tidak dapat dihapus karena masih memiliki barang terkait.');
         }
 
         $lokasi->delete();

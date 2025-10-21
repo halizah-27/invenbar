@@ -6,6 +6,7 @@ use App\Http\Controllers\KategoriController;
 use App\Http\Controllers\LokasiController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\PeminjamanController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -26,6 +27,12 @@ Route::middleware('auth')->group(function () {
     Route::resource('lokasi', LokasiController::class);
     Route::get('/barang/laporan', [BarangController::class, 'cetakLaporan'])->name('barang.laporan');
     Route::resource('barang', BarangController::class);
+
+    Route::get('/peminjaman/laporan', [PeminjamanController::class, 'cetakLaporan'])->name('peminjaman.laporan');
+    Route::resource('peminjaman', PeminjamanController::class);
+    Route::get('peminjaman/{id}/kembalikan', [PeminjamanController::class, 'kembalikan'])->name('peminjaman.kembalikan');
+    Route::post('peminjaman/{id}/update-kembali', [PeminjamanController::class, 'updateKembali'])->name('peminjaman.update-kembali');
+    Route::get('api/barang/{id}/info', [PeminjamanController::class, 'getBarangInfo'])->name('barang.info');
     
    
 });
